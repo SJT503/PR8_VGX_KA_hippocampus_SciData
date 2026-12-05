@@ -188,6 +188,8 @@ for (cname in names(contrasts_list)) {
     down_fdr05_fc2 = dn_fdr05,
     total_fdr05_fc2 = up_fdr05 + dn_fdr05,
     cpe_adjusted_fdr05_fc1.4 = cpe_fdr05,
+    n_nonzero_genes = sum(!is.na(res_u$baseMean) & res_u$baseMean > 0),
+    n_wald_tested_genes = sum(!is.na(res_u$pvalue)),
     stringsAsFactors = FALSE
   )
 
@@ -199,11 +201,17 @@ for (cname in names(contrasts_list)) {
   write.table(volc_df, file.path("results/plot_cache", paste0("fig6_volcano_", cname, ".tsv")),
               sep = "\t", row.names = FALSE, quote = FALSE)
 
-  # Keep genes passing nominal, standard FDR, or CPE-adjusted FDR thresholds in Supplementary Table S1
-  sig_sub <- volc_df[(abs(volc_df$log2FoldChange) >= 1.0 & volc_df$pvalue <= 0.05) |
-                     (!is.na(volc_df$padj) & volc_df$padj < 0.05) |
-                     (!is.na(volc_df$cpe_adj_padj) & volc_df$cpe_adj_padj < 0.05 & abs(volc_df$cpe_adj_log2FoldChange) >= 0.5), ]
-  sig_sub <- sig_sub[order(sig_sub$pvalue), ]
+  # Keep genes passing nominal, standard FDR, or CPE-adjusted FDR thresholds in Supplementary Table S1.
+  # Selected from the full result table (not volc_df) so that CPE-adjusted hits whose unadjusted P value
+  # is NA (Cook's-distance outlier flag in the ~ group model) are not silently dropped.
+  s1_cols <- c("comparison", "gene_id", "gene_name", "gene_biotype", "baseMean",
+               "log2FoldChange", "lfcSE", "stat", "pvalue", "padj",
+               "cpe_adj_log2FoldChange", "cpe_adj_pvalue", "cpe_adj_padj")
+  sel_nom <- !is.na(res_u$pvalue) & res_u$pvalue <= 0.05 & !is.na(res_u$log2FoldChange) & abs(res_u$log2FoldChange) >= 1.0
+  sel_fdr <- !is.na(res_u$padj) & res_u$padj < 0.05
+  sel_cpe <- !is.na(res_u$cpe_adj_padj) & res_u$cpe_adj_padj < 0.05 & abs(res_u$cpe_adj_log2FoldChange) >= 0.5
+  sig_sub <- res_u[sel_nom | sel_fdr | sel_cpe, s1_cols]
+  sig_sub <- sig_sub[order(sig_sub$pvalue, sig_sub$cpe_adj_pvalue, na.last = TRUE), ]
   supp_s1_list[[cname]] <- sig_sub
 }
 
