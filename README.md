@@ -1,8 +1,8 @@
-# Dorsal Hippocampal Bulk RNA-seq Dataset of Influenza-Associated Kainic Acid Seizures with Cervical Vagotomy in Juvenile Mice — Reproducibility Code
+# Hippocampal Bulk RNA-seq Dataset of Influenza-Associated Seizures After Cervical Vagotomy in Juvenile Mice — Reproducibility Code
 
 Reproduces every technical-validation analysis, main figure (`Figures 1–8`), main table (`Tables 1–6`), and supplementary table (`Supplementary Table S1`) reported in the *Scientific Data* Data Descriptor:
 
-> **"A dorsal hippocampal bulk RNA sequencing dataset of influenza-associated kainic acid seizures with cervical vagotomy in juvenile mice"** (*Scientific Data*).
+> **"Hippocampal bulk RNA-seq dataset of influenza-associated seizures after cervical vagotomy in juvenile mice"** (*Scientific Data*).
 
 ---
 
