@@ -1,0 +1,35 @@
+{
+  "title": "Analysis and technical-validation code for: A dorsal hippocampal bulk RNA sequencing dataset of influenza-associated kainic acid seizures with cervical vagotomy in juvenile mice",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Sheng, Jiangtao",
+      "affiliation": "Department of Microbiology and Immunology, Shantou University Medical College",
+      "orcid": "0000-0003-2438-7345"
+    },
+    {
+      "name": "Chen, Jingjie",
+      "affiliation": "Department of Neurosurgery, First Affiliated Hospital of Shantou University Medical College"
+    },
+    {
+      "name": "Li, Kangsheng",
+      "affiliation": "Department of Microbiology and Immunology, Shantou University Medical College",
+      "orcid": "0000-0001-7743-4024"
+    },
+    {
+      "name": "Chen, Weiqiang",
+      "affiliation": "Department of Neurosurgery, First Affiliated Hospital of Shantou University Medical College",
+      "orcid": "0000-0002-2612-0890"
+    }
+  ],
+  "keywords": [
+    "Bulk RNA-seq",
+    "DNBSEQ-T7",
+    "Dorsal hippocampus",
+    "Influenza A virus PR8",
+    "Kainic acid seizure",
+    "Cervical vagotomy",
+    "Scientific Data"
+  ]
+}

@@ -1,0 +1,13 @@
+sample_id	group	replicate	raw_sample_prefix	novogene_library_id	raw_fastq_r1	raw_fastq_r2	geo_fastq_r1	geo_fastq_r2	treatment_description
+Vehicle_1	Vehicle	1	VihicleA1	FRAS260371588-1r	VihicleA1_1.fq.gz	VihicleA1_2.fq.gz	Vehicle_1_R1.fq.gz	Vehicle_1_R2.fq.gz	Intranasal sterile PBS (Day 7) + right i.c.v. kainic acid 2 ug (Day 10)
+Vehicle_2	Vehicle	2	VihicleA2	FRAS260371589-1r	VihicleA2_1.fq.gz	VihicleA2_2.fq.gz	Vehicle_2_R1.fq.gz	Vehicle_2_R2.fq.gz	Intranasal sterile PBS (Day 7) + right i.c.v. kainic acid 2 ug (Day 10)
+Vehicle_3	Vehicle	3	VihicleA3	FRAS260371590-1r	VihicleA3_1.fq.gz	VihicleA3_2.fq.gz	Vehicle_3_R1.fq.gz	Vehicle_3_R2.fq.gz	Intranasal sterile PBS (Day 7) + right i.c.v. kainic acid 2 ug (Day 10)
+PR8_1	PR8	1	PR8A1	FRAS260371591-1r	PR8A1_1.fq.gz	PR8A1_2.fq.gz	PR8_1_R1.fq.gz	PR8_1_R2.fq.gz	Intranasal influenza A/PR8/34 H1N1 500 PFU (Day 7) + right i.c.v. kainic acid 2 ug (Day 10)
+PR8_2	PR8	2	PR8A2	FRAS260371592-1r	PR8A2_1.fq.gz	PR8A2_2.fq.gz	PR8_2_R1.fq.gz	PR8_2_R2.fq.gz	Intranasal influenza A/PR8/34 H1N1 500 PFU (Day 7) + right i.c.v. kainic acid 2 ug (Day 10)
+PR8_3	PR8	3	PR8A3	FRAS260371593-1r	PR8A3_1.fq.gz	PR8A3_2.fq.gz	PR8_3_R1.fq.gz	PR8_3_R2.fq.gz	Intranasal influenza A/PR8/34 H1N1 500 PFU (Day 7) + right i.c.v. kainic acid 2 ug (Day 10)
+PR8_Sham_1	PR8_Sham	1	PR8ShamA1	FRAS260371597-1r	PR8ShamA1_1.fq.gz	PR8ShamA1_2.fq.gz	PR8_Sham_1_R1.fq.gz	PR8_Sham_1_R2.fq.gz	Sham right cervical exposure (Day 0) + intranasal PR8 500 PFU (Day 7) + right i.c.v. kainic acid 2 ug (Day 10)
+PR8_Sham_2	PR8_Sham	2	PR8ShamA2	FRAS260371598-1r	PR8ShamA2_1.fq.gz	PR8ShamA2_2.fq.gz	PR8_Sham_2_R1.fq.gz	PR8_Sham_2_R2.fq.gz	Sham right cervical exposure (Day 0) + intranasal PR8 500 PFU (Day 7) + right i.c.v. kainic acid 2 ug (Day 10)
+PR8_Sham_3	PR8_Sham	3	PR8ShamA3	FRAS260371599-1r	PR8ShamA3_1.fq.gz	PR8ShamA3_2.fq.gz	PR8_Sham_3_R1.fq.gz	PR8_Sham_3_R2.fq.gz	Sham right cervical exposure (Day 0) + intranasal PR8 500 PFU (Day 7) + right i.c.v. kainic acid 2 ug (Day 10)
+PR8_VGX_1	PR8_VGX	1	PR8VGXA1	FRAS260371594-1r	PR8VGXA1_1.fq.gz	PR8VGXA1_2.fq.gz	PR8_VGX_1_R1.fq.gz	PR8_VGX_1_R2.fq.gz	Right unilateral cervical vagotomy (Day 0) + intranasal PR8 500 PFU (Day 7) + right i.c.v. kainic acid 2 ug (Day 10)
+PR8_VGX_2	PR8_VGX	2	PR8VGXA2	FRAS260371595-1r	PR8VGXA2_1.fq.gz	PR8VGXA2_2.fq.gz	PR8_VGX_2_R1.fq.gz	PR8_VGX_2_R2.fq.gz	Right unilateral cervical vagotomy (Day 0) + intranasal PR8 500 PFU (Day 7) + right i.c.v. kainic acid 2 ug (Day 10)
+PR8_VGX_3	PR8_VGX	3	PR8VGXA3	FRAS260371596-1r	PR8VGXA3_1.fq.gz	PR8VGXA3_2.fq.gz	PR8_VGX_3_R1.fq.gz	PR8_VGX_3_R2.fq.gz	Right unilateral cervical vagotomy (Day 0) + intranasal PR8 500 PFU (Day 7) + right i.c.v. kainic acid 2 ug (Day 10)

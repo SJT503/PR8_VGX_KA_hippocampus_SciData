@@ -1,0 +1,6 @@
+filename	description	size_bytes	size_mib	md5	sha256
+PR8_VGX_KA_gene_counts_54532x12.tsv	Gene raw integer count matrix (54,532 x 12)	5500559	5.246	ddf976e302c8136f4814bebc59d692ac	6ab1cba66a88365932afb0e3bd1db1e6dbad2636ac704b9caf5411aabd54045a
+PR8_VGX_KA_gene_fpkm_54532x12.tsv	Gene FPKM expression matrix (54,532 x 12)	10585921	10.096	d949087ca837a61eeafd2da56634d7e6	f00de0f90eacb5646abfe8f7f1f6642cf76635d60295634ad596490f915abc21
+PR8_VGX_KA_gene_log2cpm_54532x12.tsv	Gene log2(CPM + 1) matrix (54,532 x 12)	6418534	6.121	abfb78b7c0938d0532688824134706ae	ca66b06f1705d6ddf19a5c9578e0807b126e8e26064d82c86566cf8ae8b22c18
+PR8_VGX_KA_rMATS_v4.3.0_events.tar.gz	rMATS v4.3.0 5-category alternative splicing events archive	4336740	4.136	abdb751bc143b34fc783cbca20472d84	05e3b48aee5928ebc960e7f6ab46bd388e7128d640689052bbb67a43b97f3699
+PR8_VGX_KA_GATK_SnpEff_variants.tar.gz	GATK v4.6.2.0 + SnpEff expressed SNV/Indel calls & annotations archive	5395905	5.146	7a05e586b7b741ff233f401c14af130e	0481a5946f557b07ca83adcd9598c993d9b4defb6f8a96aaa52d945970af87c8

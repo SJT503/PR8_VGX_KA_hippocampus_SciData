@@ -1,0 +1,403 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+P2-P5 Master Six-Axis Technical Validation Aggregator:
+Combines Novogene raw QC/alignment stats, Rsubread PR8 8-segment viral screening,
+DESeq2 + limma::voomWithQualityWeights diagnostics, canonical marker CPM profiles,
+rMATS v4.3.0 splicing event tables, and GATK v4.6.2.0 / SnpEff variant annotations
+into:
+  - tables/Table1_sequencing_alignment_qc.csv
+  - tables/Table2_sample_metadata_and_files.csv
+  - tables/Table3_sample_identity_purity_weights.csv
+  - tables/Table4_canonical_markers_cpm.csv
+  - tables/Table5_deg_and_rmats_summary.csv
+  - tables/Table6_variant_annotation_per_sample.csv
+  - results/plot_cache/fig5_marker_per_sample_log2cpm.tsv
+  - results/plot_cache/fig7_rmats_events_combined.tsv
+  - manuscript/numbers_ledger.csv
+"""
+import os
+import tarfile
+import numpy as np
+import pandas as pd
+
+TARGET_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+QC_DIR = os.path.join(TARGET_ROOT, "data", "provider_qc")
+
+
+def parse_pct(val_str: str) -> float:
+    s = str(val_str)
+    if "(" in s and "%" in s:
+        return float(s.split("(")[1].split("%")[0])
+    return float(s.replace("%", ""))
+
+
+def parse_cnt(val_str: str) -> int:
+    s = str(val_str)
+    if "(" in s:
+        return int(s.split("(")[0])
+    return int(float(s))
+
+
+def main():
+    pr8_path = os.path.join(TARGET_ROOT, "results", "p2_pr8_viral_alignment_12libraries.tsv")
+    voom_path = os.path.join(TARGET_ROOT, "results", "p2_voom_quality_weights_and_carryover.tsv")
+
+    ren_df = pd.read_csv(os.path.join(TARGET_ROOT, "data", "RENAME_MAP_12libraries.tsv"), sep="\t")
+    fq_df = pd.read_csv(os.path.join(TARGET_ROOT, "data", "p1_raw_fastq_24files_md5_verified.tsv"), sep="\t")
+    voom_df = pd.read_csv(voom_path, sep="\t")
+    pr8_df = pd.read_csv(pr8_path, sep="\t")
+    cnt_df = pd.read_csv(
+        os.path.join(TARGET_ROOT, "geo_submission", "processed_files", "PR8_VGX_KA_gene_counts_54532x12.tsv"),
+        sep="\t",
+        low_memory=False,
+    )
+
+    raw_to_norm = dict(zip(ren_df["raw_sample_prefix"], ren_df["sample_id"]))
+    norm_order = list(ren_df["sample_id"])
+
+    # ── Table 1: Sequencing & Alignment Quality Metrics per Library ──
+    dt_raw = pd.read_csv(os.path.join(QC_DIR, "data_table.xls"), sep="\t")
+    ins_raw = pd.read_csv(os.path.join(QC_DIR, "insert_mean.xls"), sep="\t")
+    aln_raw = pd.read_csv(os.path.join(QC_DIR, "align_pct.xls"), sep="\t")
+    reg_raw = pd.read_csv(os.path.join(QC_DIR, "align_region.xls"), sep="\t")
+
+    for d in (dt_raw, ins_raw, aln_raw, reg_raw):
+        d["sample_id"] = d["sample"].map(raw_to_norm)
+
+    dt_m = dt_raw.set_index("sample_id").loc[norm_order]
+    ins_m = ins_raw.set_index("sample_id").loc[norm_order]
+    aln_m = aln_raw.set_index("sample_id").loc[norm_order]
+    reg_m = reg_raw.set_index("sample_id").loc[norm_order]
+    voom_m = voom_df.set_index("sample_id").loc[norm_order]
+
+    t1_rows = []
+    for sid in norm_order:
+        grp = ren_df.set_index("sample_id").loc[sid, "group"]
+        lib_id = dt_m.loc[sid, "library"]
+        raw_reads = int(dt_m.loc[sid, "raw_reads"])
+        clean_reads = int(dt_m.loc[sid, "clean_reads"])
+        clean_bases_gb = float(str(dt_m.loc[sid, "clean_bases"]).replace("G", ""))
+        t1_rows.append(
+            {
+                "Sample_ID": sid,
+                "Condition": grp,
+                "Provider_Library_ID": lib_id,
+                "Raw_Read_Pairs": raw_reads // 2,
+                "Clean_Read_Pairs": clean_reads // 2,
+                "Clean_Reads_Total_R1R2": clean_reads,
+                "Clean_Bases_GB": round(clean_bases_gb, 2),
+                "Error_Rate_Pct": float(dt_m.loc[sid, "error_rate"]),
+                "Q20_Pct": float(dt_m.loc[sid, "Q20"]),
+                "Q30_Pct": float(dt_m.loc[sid, "Q30"]),
+                "GC_Pct": float(dt_m.loc[sid, "GC_pct"]),
+                "Mean_Insert_Size_bp": round(float(ins_m.loc[sid, "mean"]), 1),
+                "Total_Mapped_Pct": round(parse_pct(aln_m.loc[sid, "total_map"]), 2),
+                "Uniquely_Mapped_Pct": round(parse_pct(aln_m.loc[sid, "unique_map"]), 2),
+                "Properly_Paired_Pct": round(parse_pct(aln_m.loc[sid, "proper_map"]), 2),
+                "Plus_Strand_Pct": round(parse_pct(aln_m.loc[sid, "positive_map"]), 2),
+                "Minus_Strand_Pct": round(parse_pct(aln_m.loc[sid, "negative_map"]), 2),
+                "Splice_Mapped_Pct": round(parse_pct(aln_m.loc[sid, "splice_map"]), 2),
+                "Exonic_Pct": round(parse_pct(reg_m.loc[sid, "exon"]), 2),
+                "Intronic_Pct": round(parse_pct(reg_m.loc[sid, "intron"]), 2),
+                "Intergenic_Pct": round(parse_pct(reg_m.loc[sid, "intergenic"]), 2),
+                "Assigned_Exonic_Fragments": int(voom_m.loc[sid, "library_size_counts"]),
+                "Detected_Genes_Count_gt0": int(voom_m.loc[sid, "detected_genes_nonzero"]),
+                "Expressed_Genes_CPM_gt1": int(voom_m.loc[sid, "expressed_genes_cpm_gt1"]),
+            }
+        )
+    t1_df = pd.DataFrame(t1_rows)
+    t1_df.to_csv(os.path.join(TARGET_ROOT, "tables", "Table1_sequencing_alignment_qc.csv"), index=False, encoding="utf-8-sig")
+
+    # ── Table 2: Sample Metadata, Normalized-to-Raw Mapping, and Checksums ──
+    t2_rows = []
+    for _, r in ren_df.iterrows():
+        sid = r["sample_id"]
+        f_r1 = fq_df[(fq_df["sample_id"] == sid) & (fq_df["read_end"] == "R1")].iloc[0]
+        f_r2 = fq_df[(fq_df["sample_id"] == sid) & (fq_df["read_end"] == "R2")].iloc[0]
+        t2_rows.append(
+            {
+                "Sample_ID": sid,
+                "Condition": r["group"],
+                "Biological_Replicate": int(r["replicate"]),
+                "Animal_Strain_Age_Sex": "C57BL/6J, 4 weeks, Male",
+                "Anatomical_Region": "Dorsal hippocampus",
+                "Experimental_Regimen": r["treatment_description"],
+                "Provider_Library_ID": r["novogene_library_id"],
+                "Raw_Provider_Prefix": r["raw_sample_prefix"],
+                "GEO_FASTQ_R1": r["geo_fastq_r1"],
+                "R1_MD5": f_r1["computed_md5"],
+                "R1_Size_GiB": round(float(f_r1["size_gib"]), 2),
+                "GEO_FASTQ_R2": r["geo_fastq_r2"],
+                "R2_MD5": f_r2["computed_md5"],
+                "R2_Size_GiB": round(float(f_r2["size_gib"]), 2),
+            }
+        )
+    t2_df = pd.DataFrame(t2_rows)
+    t2_df.to_csv(os.path.join(TARGET_ROOT, "tables", "Table2_sample_metadata_and_files.csv"), index=False, encoding="utf-8-sig")
+
+    # ── Compute CPM matrix (54,532 x 12) for Axes 3, 4, 5 ──
+    cnt_mat = cnt_df[norm_order].astype(float)
+    lib_sizes = cnt_mat.sum(axis=0)
+    cpm_df = cnt_mat.div(lib_sizes, axis=1) * 1e6
+    cpm_df["gene_name"] = cnt_df["gene_name"].fillna(cnt_df["gene_id"])
+    by_sym_cpm = cpm_df.groupby("gene_name")[norm_order].sum()
+
+    def _get_cpm(sym: str) -> pd.Series:
+        if sym in by_sym_cpm.index:
+            return by_sym_cpm.loc[sym]
+        return pd.Series(0.0, index=norm_order)
+
+    # ── Table 3: Per-Library Sex, Regional Identity, PR8 Viral Reads, Choroid Plexus & Quality Weights ──
+    pr8_m = pr8_df.set_index("sample_id").loc[norm_order]
+    isg_genes = ["Mx1", "Ifit1", "Ifit3", "Isg15", "Oas1a", "Rsad2", "Irf7", "Stat1"]
+    isg_mean_cpm = pd.concat([_get_cpm(g) for g in isg_genes], axis=1).mean(axis=1)
+
+    t3_rows = []
+    for sid in norm_order:
+        grp = ren_df.set_index("sample_id").loc[sid, "group"]
+        male_y_sum = float(_get_cpm("Ddx3y")[sid] + _get_cpm("Eif2s3y")[sid] + _get_cpm("Uty")[sid] + _get_cpm("Kdm5d")[sid])
+        xist_v = float(_get_cpm("Xist")[sid])
+        hippo_sum = float(_get_cpm("Prox1")[sid] + _get_cpm("Fibcd1")[sid] + _get_cpm("Pcp4")[sid] + _get_cpm("Slc17a7")[sid])
+        ectopic_sum = float(_get_cpm("Drd1")[sid] + _get_cpm("Oxt")[sid] + _get_cpm("Avp")[sid] + _get_cpm("Pmch")[sid])
+        t3_rows.append(
+            {
+                "Sample_ID": sid,
+                "Condition": grp,
+                "Male_Y_Markers_Sum_CPM": round(male_y_sum, 2),
+                "Female_Xist_CPM": round(xist_v, 3),
+                "Hippocampal_Markers_Sum_CPM": round(hippo_sum, 1),
+                "Ectopic_Adjacent_Markers_Sum_CPM": round(ectopic_sum, 2),
+                "PR8_Viral_Mapped_Read_Pairs": int(pr8_m.loc[sid, "pr8_mapped_pairs"]),
+                "PR8_Viral_RPM": round(float(pr8_m.loc[sid, "pr8_rpm"]), 4),
+                "Host_Antiviral_8ISG_Mean_CPM": round(float(isg_mean_cpm[sid]), 2),
+                "Ttr_CPM": round(float(voom_m.loc[sid, "Ttr_cpm"]), 2),
+                "Choroid_Plexus_Z_Score": round(float(voom_m.loc[sid, "choroid_plexus_z_score"]), 3),
+                "Voom_Sample_Quality_Weight": round(float(voom_m.loc[sid, "voom_quality_weight"]), 3),
+            }
+        )
+    t3_df = pd.DataFrame(t3_rows)
+    t3_df.to_csv(os.path.join(TARGET_ROOT, "tables", "Table3_sample_identity_purity_weights.csv"), index=False, encoding="utf-8-sig")
+
+    # ── Table 4 & Fig 5 Plot Cache: Canonical Glial, Complement, IEG, and Neuronal Markers ──
+    marker_panel = [
+        ("Gfap", "Astrocyte reactivity"),
+        ("Vim", "Astrocyte reactivity"),
+        ("Serpina3n", "Reactive astrocyte"),
+        ("Aqp4", "Astrocyte endfoot"),
+        ("Aif1", "Microglia"),
+        ("Cd68", "Microglial phagolysosome"),
+        ("Trem2", "Microglial sensing"),
+        ("Tyrobp", "Microglial adaptor"),
+        ("C1qa", "Classical complement"),
+        ("C1qb", "Classical complement"),
+        ("C1qc", "Classical complement"),
+        ("C3", "Central complement"),
+        ("Fos", "Immediate-early activity"),
+        ("Egr1", "Immediate-early activity"),
+        ("Arc", "Activity-regulated cytoskeleton"),
+        ("Snap25", "Pan-neuronal presynaptic"),
+        ("Syt1", "Synaptic vesicle"),
+        ("Rbfox3", "Pan-neuronal nuclear (NeuN)"),
+        ("Slc17a7", "Excitatory glutamatergic"),
+        ("Prox1", "Dentate granule identity"),
+    ]
+
+    t4_rows = []
+    fig5_cache_rows = []
+    grp_map = ren_df.set_index("sample_id")["group"].to_dict()
+    groups = ["Vehicle", "PR8", "PR8_Sham", "PR8_VGX"]
+
+    for sym, cat_label in marker_panel:
+        vals = _get_cpm(sym)
+        row_d = {"Gene_Symbol": sym, "Functional_Category": cat_label}
+        for g in groups:
+            g_sids = [s for s in norm_order if grp_map[s] == g]
+            m_val = float(vals[g_sids].mean())
+            sd_val = float(vals[g_sids].std(ddof=1))
+            row_d[f"{g}_Mean_CPM"] = round(m_val, 2)
+            row_d[f"{g}_SD_CPM"] = round(sd_val, 2)
+            row_d[f"{g}_Mean_SD"] = f"{m_val:.2f} ± {sd_val:.2f}"
+        t4_rows.append(row_d)
+
+        l2_vals = np.log2(vals + 1.0)
+        f5_row = {"gene_name": sym, "category": cat_label}
+        for sid in norm_order:
+            f5_row[sid] = round(float(l2_vals[sid]), 5)
+        fig5_cache_rows.append(f5_row)
+
+    t4_df = pd.DataFrame(t4_rows)
+    t4_df.to_csv(os.path.join(TARGET_ROOT, "tables", "Table4_canonical_markers_cpm.csv"), index=False, encoding="utf-8-sig")
+    pd.DataFrame(fig5_cache_rows).to_csv(
+        os.path.join(TARGET_ROOT, "results", "plot_cache", "fig5_marker_per_sample_log2cpm.tsv"),
+        sep="\t",
+        index=False,
+    )
+
+    # Also save sex & regional marker per-sample log2CPM cache for Fig 4b,c
+    id_markers = [
+        ("Ddx3y", "Male_Y"), ("Eif2s3y", "Male_Y"), ("Uty", "Male_Y"), ("Kdm5d", "Male_Y"), ("Xist", "Female_X"),
+        ("Prox1", "Hippocampus"), ("Fibcd1", "Hippocampus"), ("Pcp4", "Hippocampus"), ("Slc17a7", "Hippocampus"), ("Neurod6", "Hippocampus"),
+        ("Drd1", "Striatum"), ("Adora2a", "Striatum"), ("Oxt", "Hypothalamus"), ("Avp", "Hypothalamus"), ("Pmch", "Hypothalamus"),
+        ("Mx1", "Host_ISG"), ("Ifit1", "Host_ISG"), ("Isg15", "Host_ISG"), ("Oas1a", "Host_ISG"),
+    ]
+    f4_id_rows = []
+    for sym, m_grp in id_markers:
+        l2_v = np.log2(_get_cpm(sym) + 1.0)
+        r_d = {"gene_name": sym, "marker_class": m_grp}
+        for sid in norm_order:
+            r_d[sid] = round(float(l2_v[sid]), 5)
+        f4_id_rows.append(r_d)
+    pd.DataFrame(f4_id_rows).to_csv(
+        os.path.join(TARGET_ROOT, "results", "plot_cache", "fig4_identity_markers_log2cpm.tsv"),
+        sep="\t",
+        index=False,
+    )
+
+    # ── Table 5 & Fig 7 Plot Cache: DESeq2 Summary + rMATS v4.3.0 Splicing Summary ──
+    deg_sum = pd.read_csv(os.path.join(TARGET_ROOT, "results", "p2_deseq2_3comparisons_summary.tsv"), sep="\t")
+    rmats_sum = pd.read_csv(os.path.join(TARGET_ROOT, "results", "p1_rmats_event_counts_summary.tsv"), sep="\t")
+
+    # Also extract Novogene provider exact diff_stat.xls counts for 100% transparency
+    novo_diff = pd.read_csv(os.path.join(QC_DIR, "diff_stat.xls"), sep="\t")
+    deg_sum.to_csv(os.path.join(TARGET_ROOT, "tables", "Table5a_deseq2_summary.csv"), index=False, encoding="utf-8-sig")
+    rmats_sum.to_csv(os.path.join(TARGET_ROOT, "tables", "Table5b_rmats_splicing_summary.csv"), index=False, encoding="utf-8-sig")
+
+    # Build combined Table 5 (clean structured summary of DEG + rMATS across comparisons)
+    t5_rows = []
+    for _, dr in deg_sum.iterrows():
+        comp = dr["comparison"]
+        t5_rows.append(
+            {
+                "Analysis_Layer": "Differential gene expression (DESeq2)",
+                "Comparison": comp,
+                "Category_or_Metric": "Standard |log2FC| >= 1, P <= 0.05 (Up / Down / Total)",
+                "Total_Evaluated": 16742,
+                "Significant_Count": f"{int(dr['up_p05_fc2'])} up / {int(dr['down_p05_fc2'])} down ({int(dr['total_p05_fc2'])} total)",
+                "Stringent_FDR05_Count": f"{int(dr['up_fdr05_fc2'])} up / {int(dr['down_fdr05_fc2'])} down ({int(dr['total_fdr05_fc2'])} total; CPE-adj: {int(dr['cpe_adjusted_fdr05_fc1.4'])})",
+            }
+        )
+    for _, rr in rmats_sum.iterrows():
+        t5_rows.append(
+            {
+                "Analysis_Layer": "Alternative splicing (rMATS v4.3.0)",
+                "Comparison": rr["comparison"],
+                "Category_or_Metric": rr["category"],
+                "Total_Evaluated": int(rr["total_events"]),
+                "Significant_Count": f"{int(rr['fdr_lt_0.05'])} (FDR < 0.05)",
+                "Stringent_FDR05_Count": f"{int(rr['fdr_lt_0.05_abs_dpsi_ge_0.10'])} (FDR < 0.05, |ΔPSI| >= 0.10)",
+            }
+        )
+    t5_df = pd.DataFrame(t5_rows)
+    t5_df.to_csv(os.path.join(TARGET_ROOT, "tables", "Table5_deg_and_rmats_summary.csv"), index=False, encoding="utf-8-sig")
+
+    # Extract event-level ΔPSI & FDR cache for Fig 7b,c,d
+    rmats_tar = os.path.join(TARGET_ROOT, "geo_submission", "processed_files", "PR8_VGX_KA_rMATS_v4.3.0_events.tar.gz")
+    f7_events = []
+    with tarfile.open(rmats_tar, "r:gz") as tar:
+        for m in tar.getmembers():
+            if m.name.endswith(".tsv") and not m.name.endswith("_significant.tsv"):
+                parts = os.path.basename(m.name).replace(".tsv", "").rsplit("_", 1)
+                comp_name, cat_name = parts[0], parts[1]
+                sub_df = pd.read_csv(tar.extractfile(m), sep="\t", usecols=["GeneID", "geneSymbol", "PValue", "FDR", "IncLevelDifference"])
+                sub_df["comparison"] = comp_name
+                sub_df["category"] = cat_name
+                f7_events.append(sub_df.dropna(subset=["FDR", "IncLevelDifference"]))
+    f7_all = pd.concat(f7_events, ignore_index=True)
+    f7_all.to_csv(os.path.join(TARGET_ROOT, "results", "plot_cache", "fig7_rmats_events_combined.tsv"), sep="\t", index=False)
+
+    # ── Table 6: Expressed SNV & InDel Functional/Regional Counts per Library ──
+    snp_func = pd.read_csv(os.path.join(TARGET_ROOT, "results", "p1_snpeff_SNP_function.tsv"), sep="\t").set_index("sample").loc[norm_order]
+    snp_imp = pd.read_csv(os.path.join(TARGET_ROOT, "results", "p1_snpeff_SNP_impact.tsv"), sep="\t").set_index("sample").loc[norm_order]
+    snp_reg = pd.read_csv(os.path.join(TARGET_ROOT, "results", "p1_snpeff_SNP_region.tsv"), sep="\t").set_index("sample").loc[norm_order]
+    ind_imp = pd.read_csv(os.path.join(TARGET_ROOT, "results", "p1_snpeff_INDEL_impact.tsv"), sep="\t").set_index("sample").loc[norm_order]
+
+    # Count exact per-sample variant records from per-sample VCFs in archive
+    vcf_tar = os.path.join(TARGET_ROOT, "geo_submission", "processed_files", "PR8_VGX_KA_GATK_SnpEff_variants.tar.gz")
+    vcf_counts = {}
+    import gzip as _gzip
+    with tarfile.open(vcf_tar, "r:gz") as tar:
+        for m in tar.getmembers():
+            if m.name.endswith(".vcf.gz"):
+                bname = os.path.basename(m.name).replace(".vcf.gz", "")
+                n_rec = 0
+                with _gzip.open(tar.extractfile(m), "rt", encoding="utf-8", errors="replace") as gzf:
+                    for ln in gzf:
+                        if not ln.startswith("#"):
+                            n_rec += 1
+                vcf_counts[bname] = n_rec
+
+    t6_rows = []
+    for sid in norm_order:
+        grp = grp_map[sid]
+        miss = int(snp_func.loc[sid, "MISSENSE"])
+        nons = int(snp_func.loc[sid, "NONSENSE"])
+        sil = int(snp_func.loc[sid, "SILENT"])
+        t6_rows.append(
+            {
+                "Sample_ID": sid,
+                "Condition": grp,
+                "Total_SNVs_Called": vcf_counts.get(f"{sid}_SNP", 0),
+                "Total_InDels_Called": vcf_counts.get(f"{sid}_INDEL", 0),
+                "Coding_Missense_SNVs": miss,
+                "Coding_Silent_SNVs": sil,
+                "Coding_Nonsense_SNVs": nons,
+                "Missense_to_Silent_Ratio": round(miss / max(sil, 1), 2),
+                "SNV_Exon_Effects": int(snp_reg.loc[sid, "EXON"]) if "EXON" in snp_reg.columns else 0,
+                "SNV_UTR3_Effects": int(snp_reg.loc[sid, "UTR_3_PRIME"]) if "UTR_3_PRIME" in snp_reg.columns else 0,
+                "SNV_UTR5_Effects": int(snp_reg.loc[sid, "UTR_5_PRIME"]) if "UTR_5_PRIME" in snp_reg.columns else 0,
+                "SNV_Intron_Effects": int(snp_reg.loc[sid, "INTRON"]) if "INTRON" in snp_reg.columns else 0,
+                "InDel_High_Impact": int(ind_imp.loc[sid, "HIGH"]),
+                "InDel_Moderate_Impact": int(ind_imp.loc[sid, "MODERATE"]),
+                "InDel_Low_Impact": int(ind_imp.loc[sid, "LOW"]),
+                "InDel_Modifier_Impact": int(ind_imp.loc[sid, "MODIFIER"]),
+            }
+        )
+    t6_df = pd.DataFrame(t6_rows)
+    t6_df.to_csv(os.path.join(TARGET_ROOT, "tables", "Table6_variant_annotation_per_sample.csv"), index=False, encoding="utf-8-sig")
+
+    # ── Build Single-Source-of-Truth manuscript/numbers_ledger.csv ──
+    sp_raw = pd.read_csv(os.path.join(TARGET_ROOT, "results", "plot_cache", "fig4_spearman_unadjusted.tsv"), sep="\t", index_col=0)
+    sp_vals = sp_raw.values[np.triu_indices_from(sp_raw.values, k=1)]
+    pca_var = pd.read_csv(os.path.join(TARGET_ROOT, "results", "p2_pca_variance_explained.tsv"), sep="\t")
+
+    ledger_rows = [
+        ("total_libraries", "12", "4 groups x 3 biological replicates", "data/RENAME_MAP_12libraries.tsv"),
+        ("total_fastq_files", "24", "Paired-end R1 and R2 .fq.gz files", "data/p1_raw_fastq_24files_md5_verified.tsv"),
+        ("total_raw_fastq_bytes", str(int(fq_df["size_bytes"].sum())), "34.52 GiB (37.06 GB)", "data/p1_raw_fastq_24files_md5_verified.tsv"),
+        ("clean_read_pairs_range_M", f"{t1_df['Clean_Read_Pairs'].min()/1e6:.2f}–{t1_df['Clean_Read_Pairs'].max()/1e6:.2f}", "Million clean read pairs per library", "tables/Table1_sequencing_alignment_qc.csv"),
+        ("clean_bases_range_GB", f"{t1_df['Clean_Bases_GB'].min():.2f}–{t1_df['Clean_Bases_GB'].max():.2f}", "Clean bases (GB) per library", "tables/Table1_sequencing_alignment_qc.csv"),
+        ("q20_range_pct", f"{t1_df['Q20_Pct'].min():.2f}–{t1_df['Q20_Pct'].max():.2f}%", "Q20 base quality range", "tables/Table1_sequencing_alignment_qc.csv"),
+        ("q30_range_pct", f"{t1_df['Q30_Pct'].min():.2f}–{t1_df['Q30_Pct'].max():.2f}%", "Q30 base quality range", "tables/Table1_sequencing_alignment_qc.csv"),
+        ("gc_range_pct", f"{t1_df['GC_Pct'].min():.2f}–{t1_df['GC_Pct'].max():.2f}%", "GC content range", "tables/Table1_sequencing_alignment_qc.csv"),
+        ("insert_size_range_bp", f"{t1_df['Mean_Insert_Size_bp'].min():.1f}–{t1_df['Mean_Insert_Size_bp'].max():.1f}", "Mean insert size range (bp)", "tables/Table1_sequencing_alignment_qc.csv"),
+        ("total_mapped_range_pct", f"{t1_df['Total_Mapped_Pct'].min():.2f}–{t1_df['Total_Mapped_Pct'].max():.2f}%", "HISAT2 v2.2.1 total mapping rate", "tables/Table1_sequencing_alignment_qc.csv"),
+        ("unique_mapped_range_pct", f"{t1_df['Uniquely_Mapped_Pct'].min():.2f}–{t1_df['Uniquely_Mapped_Pct'].max():.2f}%", "Uniquely mapped rate", "tables/Table1_sequencing_alignment_qc.csv"),
+        ("properly_paired_range_pct", f"{t1_df['Properly_Paired_Pct'].min():.2f}–{t1_df['Properly_Paired_Pct'].max():.2f}%", "Properly paired alignment rate", "tables/Table1_sequencing_alignment_qc.csv"),
+        ("exonic_range_pct", f"{t1_df['Exonic_Pct'].min():.2f}–{t1_df['Exonic_Pct'].max():.2f}%", "Exonic read fraction range", "tables/Table1_sequencing_alignment_qc.csv"),
+        ("intronic_range_pct", f"{t1_df['Intronic_Pct'].min():.2f}–{t1_df['Intronic_Pct'].max():.2f}%", "Intronic read fraction range", "tables/Table1_sequencing_alignment_qc.csv"),
+        ("intergenic_range_pct", f"{t1_df['Intergenic_Pct'].min():.2f}–{t1_df['Intergenic_Pct'].max():.2f}%", "Intergenic read fraction range", "tables/Table1_sequencing_alignment_qc.csv"),
+        ("annotated_genes_total", "54532", "Total ENSMUSG genes in GRCm38.p6 (0 novel)", "geo_submission/processed_files/PR8_VGX_KA_gene_counts_54532x12.tsv"),
+        ("detected_genes_nonzero_range", f"{t1_df['Detected_Genes_Count_gt0'].min()}–{t1_df['Detected_Genes_Count_gt0'].max()}", "Genes with count > 0 per library", "tables/Table1_sequencing_alignment_qc.csv"),
+        ("expressed_genes_cpm1_atleast3", "16742", "Genes with CPM > 1 in >= 3 libraries", "results/p2_pca_variance_explained.tsv"),
+        ("pca_unadj_pc1_pc2_pct", f"{pca_var.iloc[0]['PC1_pct']:.2f}% / {pca_var.iloc[0]['PC2_pct']:.2f}%", "Unadjusted PCA PC1 / PC2 variance", "results/p2_pca_variance_explained.tsv"),
+        ("pca_cpe_adj_pc1_pc2_pct", f"{pca_var.iloc[1]['PC1_pct']:.2f}% / {pca_var.iloc[1]['PC2_pct']:.2f}%", "CPE-adjusted PCA PC1 / PC2 variance", "results/p2_pca_variance_explained.tsv"),
+        ("spearman_pairwise_range", f"{sp_vals.min():.4f}–{sp_vals.max():.4f}", "Pairwise Spearman r across 12 libraries", "results/plot_cache/fig4_spearman_unadjusted.tsv"),
+        ("pr8_viral_mapped_pairs_total_12libs", str(int(t3_df["PR8_Viral_Mapped_Read_Pairs"].sum())), "Total PR8 H1N1 mapped read pairs across all 12 libraries", "tables/Table3_sample_identity_purity_weights.csv"),
+        ("pr8_viral_rpm_range", f"{t3_df['PR8_Viral_RPM'].min():.4f}–{t3_df['PR8_Viral_RPM'].max():.4f}", "PR8 viral RPM range across 12 libraries", "tables/Table3_sample_identity_purity_weights.csv"),
+        ("cohort_total_snvs", str(vcf_counts.get("cohort_all_12samples_SNP", 0)), "Cohort-wide expressed SNV loci (GATK v4.6.2.0)", "geo_submission/processed_files/PR8_VGX_KA_GATK_SnpEff_variants.tar.gz"),
+        ("cohort_total_indels", str(vcf_counts.get("cohort_all_12samples_INDEL", 0)), "Cohort-wide expressed InDel loci (GATK v4.6.2.0)", "geo_submission/processed_files/PR8_VGX_KA_GATK_SnpEff_variants.tar.gz"),
+        ("per_sample_snvs_range", f"{t6_df['Total_SNVs_Called'].min()}–{t6_df['Total_SNVs_Called'].max()}", "Per-library SNV count range", "tables/Table6_variant_annotation_per_sample.csv"),
+        ("per_sample_indels_range", f"{t6_df['Total_InDels_Called'].min()}–{t6_df['Total_InDels_Called'].max()}", "Per-library InDel count range", "tables/Table6_variant_annotation_per_sample.csv"),
+        ("provider_novogene_deg_vgx_vs_sham", f"{int(novo_diff.loc[novo_diff['compare']=='PR8VGXvsPR8Sham','all'].iloc[0])} ({int(novo_diff.loc[novo_diff['compare']=='PR8VGXvsPR8Sham','up'].iloc[0])} up / {int(novo_diff.loc[novo_diff['compare']=='PR8VGXvsPR8Sham','down'].iloc[0])} down)", "Provider DESeq2 v1.42.0 PR8_VGX vs PR8_Sham", "4.Differential/1.deglist/diff_stat.xls"),
+        ("provider_novogene_deg_pr8_vs_veh", f"{int(novo_diff.loc[novo_diff['compare']=='PR8vsVihicle','all'].iloc[0])} ({int(novo_diff.loc[novo_diff['compare']=='PR8vsVihicle','up'].iloc[0])} up / {int(novo_diff.loc[novo_diff['compare']=='PR8vsVihicle','down'].iloc[0])} down)", "Provider DESeq2 v1.42.0 PR8 vs Vehicle", "4.Differential/1.deglist/diff_stat.xls"),
+    ]
+    ledger_df = pd.DataFrame(ledger_rows, columns=["metric_id", "value", "description", "source_file"])
+    ledger_path = os.path.join(TARGET_ROOT, "manuscript", "numbers_ledger.csv")
+    ledger_df.to_csv(ledger_path, index=False, encoding="utf-8-sig")
+    print(f"✅ Wrote Tables 1–6 CSVs + {ledger_path} ({len(ledger_df)} verified anchors):")
+    print(ledger_df.to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()

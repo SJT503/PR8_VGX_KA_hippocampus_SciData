@@ -1,0 +1,3 @@
+compare	all	up	down	threshold
+PR8VGXvsPR8Sham	743	569	174	DESeq2 pvalue<=0.05 |log2FoldChange|>=1.0
+PR8vsVihicle	435	161	274	DESeq2 pvalue<=0.05 |log2FoldChange|>=1.0

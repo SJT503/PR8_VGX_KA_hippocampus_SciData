@@ -1,0 +1,11 @@
+comparison	category	total_events	novogene_significant_rows	fdr_lt_0.05	fdr_lt_0.05_abs_dpsi_ge_0.10
+PR8_VGX_vs_PR8_Sham	SE	27957	112	112	112
+PR8_VGX_vs_PR8_Sham	MXE	2643	2	2	2
+PR8_VGX_vs_PR8_Sham	A5SS	2173	17	17	17
+PR8_VGX_vs_PR8_Sham	A3SS	3725	9	9	9
+PR8_VGX_vs_PR8_Sham	RI	3118	2	2	2
+PR8_vs_Vehicle	SE	27675	57	57	57
+PR8_vs_Vehicle	MXE	2638	11	11	11
+PR8_vs_Vehicle	A5SS	2196	2	2	2
+PR8_vs_Vehicle	A3SS	3766	9	9	9
+PR8_vs_Vehicle	RI	3098	13	13	13

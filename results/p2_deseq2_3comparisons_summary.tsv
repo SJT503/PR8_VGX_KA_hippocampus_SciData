@@ -1,0 +1,4 @@
+comparison	up_p05_fc2	down_p05_fc2	total_p05_fc2	up_fdr05_fc2	down_fdr05_fc2	total_fdr05_fc2	cpe_adjusted_fdr05_fc1.4
+PR8_vs_Vehicle	195	338	533	22	20	42	163
+PR8_Sham_vs_PR8	98	917	1015	0	14	14	23
+PR8_VGX_vs_PR8_Sham	530	234	764	42	53	95	353
