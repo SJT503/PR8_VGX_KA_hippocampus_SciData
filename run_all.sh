@@ -4,6 +4,13 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO_ROOT"
 
+if [[ -f "data/fastq/Vehicle_1_R1.fq.gz" ]]; then
+  echo "[0/5] Raw FASTQ files detected in data/fastq/ — running PR8 H1N1 8-segment Rsubread screening..."
+  Rscript scripts/03_pr8_viral_alignment.R data/fastq
+else
+  echo "[0/5] Using pre-computed PR8 viral screening summary (place 24 SRA FASTQs in data/fastq/ to re-run from raw reads)."
+fi
+
 echo "[1/5] Running DESeq2 pairwise models, PCA, and voomWithQualityWeights..."
 Rscript scripts/04_deseq2_and_voom_weights.R
 

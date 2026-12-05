@@ -268,7 +268,7 @@ def main():
             ]
             for _, r in t5.iterrows()
         ],
-        "Notes: Differential expression was evaluated with DESeq2 across all 12 libraries (unadjusted ~ group and choroid-plexus-adjusted ~ cpe_z + group). Alternative splicing was quantified by rMATS (v4.3.0) across skipped exon (SE), mutually exclusive exons (MXE), alternative 5′ and 3′ splice sites (A5SS, A3SS), and retained intron (RI) categories; ΔPSI denotes inclusion-level difference.",
+        "Notes: Differential expression was evaluated with DESeq2 across all 12 libraries (54,532 annotated GRCm38.p6 loci, of which 34,979 non-zero genes were evaluated by Wald testing under unadjusted ~ group and choroid-plexus-adjusted ~ cpe_z + group designs). Alternative splicing was quantified by rMATS (v4.3.0, junction-plus-exon-body JCEC model) across skipped exon (SE), mutually exclusive exons (MXE), alternative 5′ and 3′ splice sites (A5SS, A3SS), and retained intron (RI) categories; ΔPSI denotes inclusion-level difference, and all events passing FDR < 0.05 in this n = 3 per group design exhibited |ΔPSI| >= 0.135, yielding identical counts at the |ΔPSI| >= 0.10 threshold.",
         landscape=True,
         left_align_cols={0, 1, 2},
     )

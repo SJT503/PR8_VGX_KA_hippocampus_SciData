@@ -3,10 +3,10 @@
 # Input: geo_submission/processed_files/PR8_VGX_KA_gene_counts_54532x12.tsv (54,532 x 12)
 # Outputs:
 #   - results/p2_voom_quality_weights_and_carryover.tsv
-#   - results/p2_pca_unadjusted_coords.tsv & results/p2_pca_carryover_adjusted_coords.tsv
+#   - results/plot_cache/fig3_pca_unadjusted.tsv & results/plot_cache/fig3_pca_cpe_adjusted.tsv
 #   - results/p2_pca_variance_explained.tsv
 #   - results/p2_deseq2_3comparisons_summary.tsv
-#   - results/p2_deseq2_PR8_Sham_vs_PR8_full.tsv
+#   - results/plot_cache/fig6_volcano_<contrast>.tsv
 #   - tables/Supplementary_Table_S1_DEG_full_lists.csv
 # ==============================================================================
 suppressPackageStartupMessages({

@@ -32,9 +32,9 @@ conda env create -f environment.yml
 conda activate pr8-vgx-ka-hippocampus-scidata
 ```
 
-Core dependencies:
+Core dependencies (validated on Python 3.12 / R 4.5.3):
 - **Python ≥ 3.11**: `numpy`, `pandas`, `scipy`, `matplotlib`, `Pillow`, `openpyxl`, `python-docx`
-- **R ≥ 4.4**: `DESeq2`, `limma` (`voomWithQualityWeights`), `edgeR`, `Rsubread`
+- **R ≥ 4.4**: `DESeq2` (validated `1.50.2`), `limma` (`voomWithQualityWeights`, validated `3.66.0`), `edgeR` (validated `4.8.2`), `Rsubread` (validated `2.24.0`)
 
 ---
 
@@ -53,6 +53,8 @@ Download the supplementary processed files from NCBI GEO into `geo_submission/pr
 │   └── figure_table_map.md
 ├── data/
 │   ├── RENAME_MAP_12libraries.tsv
+│   ├── p1_raw_fastq_24files_md5_verified.tsv
+│   ├── provider_qc/          # Provider sequencing & mapping summary tables
 │   └── ref_PR8_H1N1/PR8_H1N1_8segments_RefSeq.fasta
 ├── geo_submission/
 │   ├── p1_processed_files_manifest_checksums.tsv
