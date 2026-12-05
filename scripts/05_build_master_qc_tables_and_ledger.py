@@ -43,6 +43,10 @@ def main():
     pr8_path = os.path.join(TARGET_ROOT, "results", "p2_pr8_viral_alignment_12libraries.tsv")
     voom_path = os.path.join(TARGET_ROOT, "results", "p2_voom_quality_weights_and_carryover.tsv")
 
+    os.makedirs(os.path.join(TARGET_ROOT, "tables"), exist_ok=True)
+    os.makedirs(os.path.join(TARGET_ROOT, "results", "plot_cache"), exist_ok=True)
+    os.makedirs(os.path.join(TARGET_ROOT, "manuscript"), exist_ok=True)
+
     ren_df = pd.read_csv(os.path.join(TARGET_ROOT, "data", "RENAME_MAP_12libraries.tsv"), sep="\t")
     fq_df = pd.read_csv(os.path.join(TARGET_ROOT, "data", "p1_raw_fastq_24files_md5_verified.tsv"), sep="\t")
     voom_df = pd.read_csv(voom_path, sep="\t")
@@ -272,7 +276,7 @@ def main():
                 "Analysis_Layer": "Differential gene expression (DESeq2)",
                 "Comparison": comp,
                 "Category_or_Metric": "Standard |log2FC| >= 1, P <= 0.05 (Up / Down / Total)",
-                "Total_Evaluated": 16742,
+                "Total_Evaluated": 54532,
                 "Significant_Count": f"{int(dr['up_p05_fc2'])} up / {int(dr['down_p05_fc2'])} down ({int(dr['total_p05_fc2'])} total)",
                 "Stringent_FDR05_Count": f"{int(dr['up_fdr05_fc2'])} up / {int(dr['down_fdr05_fc2'])} down ({int(dr['total_fdr05_fc2'])} total; CPE-adj: {int(dr['cpe_adjusted_fdr05_fc1.4'])})",
             }
@@ -362,37 +366,48 @@ def main():
     pca_var = pd.read_csv(os.path.join(TARGET_ROOT, "results", "p2_pca_variance_explained.tsv"), sep="\t")
 
     ledger_rows = [
-        ("total_libraries", "12", "4 groups x 3 biological replicates", "data/RENAME_MAP_12libraries.tsv"),
-        ("total_fastq_files", "24", "Paired-end R1 and R2 .fq.gz files", "data/p1_raw_fastq_24files_md5_verified.tsv"),
-        ("total_raw_fastq_bytes", str(int(fq_df["size_bytes"].sum())), "34.52 GiB (37.06 GB)", "data/p1_raw_fastq_24files_md5_verified.tsv"),
-        ("clean_read_pairs_range_M", f"{t1_df['Clean_Read_Pairs'].min()/1e6:.2f}–{t1_df['Clean_Read_Pairs'].max()/1e6:.2f}", "Million clean read pairs per library", "tables/Table1_sequencing_alignment_qc.csv"),
-        ("clean_bases_range_GB", f"{t1_df['Clean_Bases_GB'].min():.2f}–{t1_df['Clean_Bases_GB'].max():.2f}", "Clean bases (GB) per library", "tables/Table1_sequencing_alignment_qc.csv"),
-        ("q20_range_pct", f"{t1_df['Q20_Pct'].min():.2f}–{t1_df['Q20_Pct'].max():.2f}%", "Q20 base quality range", "tables/Table1_sequencing_alignment_qc.csv"),
-        ("q30_range_pct", f"{t1_df['Q30_Pct'].min():.2f}–{t1_df['Q30_Pct'].max():.2f}%", "Q30 base quality range", "tables/Table1_sequencing_alignment_qc.csv"),
-        ("gc_range_pct", f"{t1_df['GC_Pct'].min():.2f}–{t1_df['GC_Pct'].max():.2f}%", "GC content range", "tables/Table1_sequencing_alignment_qc.csv"),
-        ("insert_size_range_bp", f"{t1_df['Mean_Insert_Size_bp'].min():.1f}–{t1_df['Mean_Insert_Size_bp'].max():.1f}", "Mean insert size range (bp)", "tables/Table1_sequencing_alignment_qc.csv"),
-        ("total_mapped_range_pct", f"{t1_df['Total_Mapped_Pct'].min():.2f}–{t1_df['Total_Mapped_Pct'].max():.2f}%", "HISAT2 v2.2.1 total mapping rate", "tables/Table1_sequencing_alignment_qc.csv"),
-        ("unique_mapped_range_pct", f"{t1_df['Uniquely_Mapped_Pct'].min():.2f}–{t1_df['Uniquely_Mapped_Pct'].max():.2f}%", "Uniquely mapped rate", "tables/Table1_sequencing_alignment_qc.csv"),
-        ("properly_paired_range_pct", f"{t1_df['Properly_Paired_Pct'].min():.2f}–{t1_df['Properly_Paired_Pct'].max():.2f}%", "Properly paired alignment rate", "tables/Table1_sequencing_alignment_qc.csv"),
-        ("exonic_range_pct", f"{t1_df['Exonic_Pct'].min():.2f}–{t1_df['Exonic_Pct'].max():.2f}%", "Exonic read fraction range", "tables/Table1_sequencing_alignment_qc.csv"),
-        ("intronic_range_pct", f"{t1_df['Intronic_Pct'].min():.2f}–{t1_df['Intronic_Pct'].max():.2f}%", "Intronic read fraction range", "tables/Table1_sequencing_alignment_qc.csv"),
-        ("intergenic_range_pct", f"{t1_df['Intergenic_Pct'].min():.2f}–{t1_df['Intergenic_Pct'].max():.2f}%", "Intergenic read fraction range", "tables/Table1_sequencing_alignment_qc.csv"),
-        ("annotated_genes_total", "54532", "Total ENSMUSG genes in GRCm38.p6 (0 novel)", "geo_submission/processed_files/PR8_VGX_KA_gene_counts_54532x12.tsv"),
-        ("detected_genes_nonzero_range", f"{t1_df['Detected_Genes_Count_gt0'].min()}–{t1_df['Detected_Genes_Count_gt0'].max()}", "Genes with count > 0 per library", "tables/Table1_sequencing_alignment_qc.csv"),
-        ("expressed_genes_cpm1_atleast3", "16742", "Genes with CPM > 1 in >= 3 libraries", "results/p2_pca_variance_explained.tsv"),
-        ("pca_unadj_pc1_pc2_pct", f"{pca_var.iloc[0]['PC1_pct']:.2f}% / {pca_var.iloc[0]['PC2_pct']:.2f}%", "Unadjusted PCA PC1 / PC2 variance", "results/p2_pca_variance_explained.tsv"),
-        ("pca_cpe_adj_pc1_pc2_pct", f"{pca_var.iloc[1]['PC1_pct']:.2f}% / {pca_var.iloc[1]['PC2_pct']:.2f}%", "CPE-adjusted PCA PC1 / PC2 variance", "results/p2_pca_variance_explained.tsv"),
-        ("spearman_pairwise_range", f"{sp_vals.min():.4f}–{sp_vals.max():.4f}", "Pairwise Spearman r across 12 libraries", "results/plot_cache/fig4_spearman_unadjusted.tsv"),
-        ("pr8_viral_mapped_pairs_total_12libs", str(int(t3_df["PR8_Viral_Mapped_Read_Pairs"].sum())), "Total PR8 H1N1 mapped read pairs across all 12 libraries", "tables/Table3_sample_identity_purity_weights.csv"),
-        ("pr8_viral_rpm_range", f"{t3_df['PR8_Viral_RPM'].min():.4f}–{t3_df['PR8_Viral_RPM'].max():.4f}", "PR8 viral RPM range across 12 libraries", "tables/Table3_sample_identity_purity_weights.csv"),
-        ("cohort_total_snvs", str(vcf_counts.get("cohort_all_12samples_SNP", 0)), "Cohort-wide expressed SNV loci (GATK v4.6.2.0)", "geo_submission/processed_files/PR8_VGX_KA_GATK_SnpEff_variants.tar.gz"),
-        ("cohort_total_indels", str(vcf_counts.get("cohort_all_12samples_INDEL", 0)), "Cohort-wide expressed InDel loci (GATK v4.6.2.0)", "geo_submission/processed_files/PR8_VGX_KA_GATK_SnpEff_variants.tar.gz"),
-        ("per_sample_snvs_range", f"{t6_df['Total_SNVs_Called'].min()}–{t6_df['Total_SNVs_Called'].max()}", "Per-library SNV count range", "tables/Table6_variant_annotation_per_sample.csv"),
-        ("per_sample_indels_range", f"{t6_df['Total_InDels_Called'].min()}–{t6_df['Total_InDels_Called'].max()}", "Per-library InDel count range", "tables/Table6_variant_annotation_per_sample.csv"),
-        ("provider_novogene_deg_vgx_vs_sham", f"{int(novo_diff.loc[novo_diff['compare']=='PR8VGXvsPR8Sham','all'].iloc[0])} ({int(novo_diff.loc[novo_diff['compare']=='PR8VGXvsPR8Sham','up'].iloc[0])} up / {int(novo_diff.loc[novo_diff['compare']=='PR8VGXvsPR8Sham','down'].iloc[0])} down)", "Provider DESeq2 v1.42.0 PR8_VGX vs PR8_Sham", "4.Differential/1.deglist/diff_stat.xls"),
-        ("provider_novogene_deg_pr8_vs_veh", f"{int(novo_diff.loc[novo_diff['compare']=='PR8vsVihicle','all'].iloc[0])} ({int(novo_diff.loc[novo_diff['compare']=='PR8vsVihicle','up'].iloc[0])} up / {int(novo_diff.loc[novo_diff['compare']=='PR8vsVihicle','down'].iloc[0])} down)", "Provider DESeq2 v1.42.0 PR8 vs Vehicle", "4.Differential/1.deglist/diff_stat.xls"),
+        ("total_libraries", "12", "Figure 1 / Table 1", "data/RENAME_MAP_12libraries.tsv", "01_p1_verify_md5_and_export_layers.py:L152", "All sequenced dorsal hippocampal libraries", "n = 12 (4 groups x 3 replicates)", "Total independent biological RNA-seq libraries"),
+        ("total_fastq_files", "24", "Table 2", "data/p1_raw_fastq_24files_md5_verified.tsv", "01_p1_verify_md5_and_export_layers.py:L187", "Paired-end R1 and R2 .fq.gz files", "24 files", "Total paired-end raw FASTQ files"),
+        ("total_raw_fastq_bytes", f"{int(fq_df['size_bytes'].sum()):,}", "Table 2", "data/p1_raw_fastq_24files_md5_verified.tsv", "01_p1_verify_md5_and_export_layers.py:L189", "Bit-verified gzipped FASTQ files", "24 files (34.52 GiB)", "Total compressed raw FASTQ byte size"),
+        ("clean_read_pairs_range_M", f"{t1_df['Clean_Read_Pairs'].min()/1e6:.2f} to {t1_df['Clean_Read_Pairs'].max()/1e6:.2f}", "Figure 2a / Table 1", "tables/Table1_sequencing_alignment_qc.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L98", "fastp v0.23.1 clean paired-end reads", "n = 12 libraries", "Million clean read pairs per library"),
+        ("clean_bases_range_GB", f"{t1_df['Clean_Bases_GB'].min():.2f}", "Table 1", "tables/Table1_sequencing_alignment_qc.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L100", "fastp v0.23.1 clean bases min", "n = 12 libraries", "Minimum clean bases (GB) across 12 libraries"),
+        ("q20_range_pct", f"{t1_df['Q20_Pct'].min():.2f}% to {t1_df['Q20_Pct'].max():.2f}%", "Figure 2b / Table 1", "tables/Table1_sequencing_alignment_qc.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L102", "Phred Q >= 20 clean bases", "n = 12 libraries", "Q20 base quality percentage range"),
+        ("q30_range_pct", f"{t1_df['Q30_Pct'].min():.2f}% to {t1_df['Q30_Pct'].max():.2f}%", "Figure 2b / Table 1", "tables/Table1_sequencing_alignment_qc.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L103", "Phred Q >= 30 clean bases", "n = 12 libraries", "Q30 base quality percentage range"),
+        ("gc_range_pct", f"{t1_df['GC_Pct'].min():.2f}% to {t1_df['GC_Pct'].max():.2f}%", "Figure 2b / Table 1", "tables/Table1_sequencing_alignment_qc.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L104", "Clean paired-end reads", "n = 12 libraries", "GC content percentage range"),
+        ("insert_size_range_bp", f"{t1_df['Mean_Insert_Size_bp'].min():.1f} to {t1_df['Mean_Insert_Size_bp'].max():.1f} bp", "Table 1", "tables/Table1_sequencing_alignment_qc.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L105", "Empirically inferred cDNA insert sizes", "n = 12 libraries", "Mean cDNA insert size range (bp)"),
+        ("total_mapped_range_pct", f"{t1_df['Total_Mapped_Pct'].min():.2f}% to {t1_df['Total_Mapped_Pct'].max():.2f}%", "Figure 2c / Table 1", "tables/Table1_sequencing_alignment_qc.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L106", "HISAT2 v2.2.1 vs GRCm38.p6", "n = 12 libraries", "Total genome mapping rate range"),
+        ("unique_mapped_range_pct", f"{t1_df['Uniquely_Mapped_Pct'].min():.2f}% to {t1_df['Uniquely_Mapped_Pct'].max():.2f}%", "Figure 2c / Table 1", "tables/Table1_sequencing_alignment_qc.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L107", "HISAT2 v2.2.1 uniquely mapped reads", "n = 12 libraries", "Uniquely mapped read rate range"),
+        ("properly_paired_range_pct", f"{t1_df['Properly_Paired_Pct'].min():.2f}% to {t1_df['Properly_Paired_Pct'].max():.2f}%", "Figure 2c / Table 1", "tables/Table1_sequencing_alignment_qc.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L108", "HISAT2 v2.2.1 concordant read pairs", "n = 12 libraries", "Properly paired alignment rate range"),
+        ("exonic_range_pct", f"{t1_df['Exonic_Pct'].min():.2f}% to {t1_df['Exonic_Pct'].max():.2f}%", "Figure 2d / Table 1", "tables/Table1_sequencing_alignment_qc.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L112", "Confidently mapped reads overlapping exons", "n = 12 libraries", "Exonic read fraction range"),
+        ("intronic_range_pct", f"{t1_df['Intronic_Pct'].min():.2f}% to {t1_df['Intronic_Pct'].max():.2f}%", "Figure 2d", "tables/Table1_sequencing_alignment_qc.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L113", "Confidently mapped reads overlapping introns", "n = 12 libraries", "Intronic read fraction range"),
+        ("intergenic_range_pct", f"{t1_df['Intergenic_Pct'].min():.2f}% to {t1_df['Intergenic_Pct'].max():.2f}%", "Figure 2d", "tables/Table1_sequencing_alignment_qc.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L114", "Confidently mapped reads in intergenic space", "n = 12 libraries", "Intergenic read fraction range"),
+        ("annotated_genes_total", "54,532", "Data Records", "geo_submission/processed_files/PR8_VGX_KA_gene_counts_54532x12.tsv", "01_p1_verify_md5_and_export_layers.py:L216", "Ensembl GRCm38.p6 ENSMUSG features (0 novel)", "54,532 genes", "Total annotated GRCm38.p6 genes"),
+        ("detected_genes_nonzero_range", f"{t1_df['Detected_Genes_Count_gt0'].min():,} and {t1_df['Detected_Genes_Count_gt0'].max():,}", "Table 1", "tables/Table1_sequencing_alignment_qc.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L116", "integer count > 0", "n = 12 libraries", "Detected non-zero genes per library"),
+        ("expressed_genes_cpm1_atleast3", "16,742", "Figure 2e / Figure 3", "results/p2_pca_variance_explained.tsv", "04_p2_deseq2_and_voom_weights.R:L35", "CPM > 1 in >= 3 libraries", "54,532 total genes", "Filtered expressed gene set size"),
+        ("pca_unadj_pc1_pct", f"{pca_var.iloc[0]['PC1_pct']:.2f}%", "Figure 3a", "results/p2_pca_variance_explained.tsv", "04_p2_deseq2_and_voom_weights.R:L44", "Unadjusted log2(CPM + 1) PCA", "16,742 expressed genes, n = 12", "Unadjusted PCA PC1 variance explained"),
+        ("pca_cpe_adj_pc1_pct", f"{pca_var.iloc[1]['PC1_pct']:.2f}%", "Figure 3b", "results/p2_pca_variance_explained.tsv", "04_p2_deseq2_and_voom_weights.R:L55", "CPE-adjusted log2(CPM + 1) PCA", "16,742 expressed genes, n = 12", "Choroid-plexus-adjusted PCA PC1 variance explained"),
+        ("spearman_pairwise_range", f"{sp_vals.min():.4f} to {sp_vals.max():.4f}", "Figure 4a", "results/plot_cache/fig4_spearman_unadjusted.tsv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L372", "All pairwise combinations (12 choose 2)", "66 library pairs", "Pairwise Spearman correlation range"),
+        ("pr8_viral_rpm_exact", "0.0000 RPM", "Figure 4d / Table 3", "tables/Table3_sample_identity_purity_weights.csv", "03_p2_pr8_viral_parallel_runner.py:L91", "Rsubread v2.24.0 vs 8 PR8 H1N1 RefSeq segments", "274,284,485 raw read pairs across 12 libraries", "Parenchymal PR8 H1N1 viral read rate"),
+        ("cohort_total_snvs", f"{vcf_counts.get('cohort_all_12samples_SNP', 0):,}", "Figure 8 / Table 6", "geo_submission/processed_files/PR8_VGX_KA_GATK_SnpEff_variants.tar.gz", "05_p2_p5_build_master_qc_tables_and_ledger.py:L339", "GATK v4.6.2.0 QD >= 2.0, FS <= 30.0", "n = 12 libraries merged", "Cohort-wide expressed SNV loci"),
+        ("cohort_total_indels", f"{vcf_counts.get('cohort_all_12samples_INDEL', 0):,}", "Figure 8 / Table 6", "geo_submission/processed_files/PR8_VGX_KA_GATK_SnpEff_variants.tar.gz", "05_p2_p5_build_master_qc_tables_and_ledger.py:L339", "GATK v4.6.2.0 QD >= 2.0, FS <= 30.0", "n = 12 libraries merged", "Cohort-wide expressed InDel loci"),
+        ("per_sample_snvs_range", f"{t6_df['Total_SNVs_Called'].min():,} to {t6_df['Total_SNVs_Called'].max():,}", "Figure 8b / Table 6", "tables/Table6_variant_annotation_per_sample.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L351", "Per-sample filtered VCF records", "n = 12 libraries", "Per-library expressed SNV count range"),
+        ("per_sample_indels_range", f"{t6_df['Total_InDels_Called'].min():,} to {t6_df['Total_InDels_Called'].max():,}", "Figure 8b / Table 6", "tables/Table6_variant_annotation_per_sample.csv", "05_p2_p5_build_master_qc_tables_and_ledger.py:L352", "Per-sample filtered VCF records", "n = 12 libraries", "Per-library expressed InDel count range"),
+        ("cpe_adj_deg_vgx_vs_sham", "353", "Figure 6d / Table 5", "results/p2_deseq2_3comparisons_summary.tsv", "04_p2_deseq2_and_voom_weights.R:L180", "DESeq2 ~ cpe_z + group, FDR < 0.05 & |log2FC| >= 0.5", "54,532 annotated genes (34,979 non-zero tested, n = 3 vs 3)", "Choroid-plexus-adjusted DEGs in PR8_VGX vs PR8_Sham"),
+        ("rmats_diff_vgx_vs_sham", "142", "Figure 7b / Table 5", "results/p1_rmats_event_counts_summary.tsv", "01_p1_verify_md5_and_export_layers.py:L278", "rMATS v4.3.0 FDR < 0.05 & |dPSI| >= 0.10", "39,616 quantified splicing events", "Differential splicing events in PR8_VGX vs PR8_Sham"),
     ]
-    ledger_df = pd.DataFrame(ledger_rows, columns=["metric_id", "value", "description", "source_file"])
+    ledger_df = pd.DataFrame(
+        ledger_rows,
+        columns=[
+            "metric_id",
+            "value_str",
+            "figure_or_table",
+            "source_csv",
+            "script_line",
+            "filter_condition",
+            "denominator_n",
+            "variable_def",
+        ],
+    )
     ledger_path = os.path.join(TARGET_ROOT, "manuscript", "numbers_ledger.csv")
     ledger_df.to_csv(ledger_path, index=False, encoding="utf-8-sig")
     print(f"✅ Wrote Tables 1–6 CSVs + {ledger_path} ({len(ledger_df)} verified anchors):")

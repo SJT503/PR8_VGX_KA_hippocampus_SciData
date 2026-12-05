@@ -169,7 +169,7 @@ def _plot_volcano_panel(ax, volc_df: pd.DataFrame, title_str: str, p_letter: str
     for _, r in top_dn.iterrows():
         items.append((float(r["lfc_clip"]), float(r["nlp_clip"]), str(r["gene_name"]), "#075985"))
 
-    annotate_quadrant_local_repel(ax, items, x_span=2.0 * x_max, y_span=y_max, min_dy_frac=0.075, dx_frac=0.05, fontsize=5.9)
+    annotate_quadrant_local_repel(ax, items, x_span=2.0 * x_max, y_span=y_max, min_dy_frac=0.082, dx_frac=0.068, fontsize=5.8)
 
     ax.set_xlabel("log2 fold change")
     ax.set_ylabel("−log10(P value)")

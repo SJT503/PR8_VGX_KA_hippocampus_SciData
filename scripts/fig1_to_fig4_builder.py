@@ -284,12 +284,27 @@ def build_fig3(cfg: dict) -> None:
             rep_num = r["sample_id"].split("_")[-1]
             short_lbl = f"{r['group'].replace('PR8_', '')}-{rep_num}" if "PR8_" in r["group"] else f"{r['group'][:3]}-{rep_num}"
             sid_cur = r["sample_id"]
-            if sid_cur == "PR8_3":
-                dx_f, dy_f, ha_f = -0.035, 0.085, "right"
-            elif sid_cur == "PR8_VGX_1":
-                dx_f, dy_f, ha_f = 0.035, -0.075, "left"
-            elif sid_cur == "Vehicle_1":
-                dx_f, dy_f, ha_f = -0.025, -0.080, "right"
+            if idx_p == 0:
+                custom_map = {
+                    "Vehicle_3": (-0.028, 0.055, "right"),
+                    "PR8_1": (-0.028, -0.068, "right"),
+                    "PR8_VGX_3": (0.026, 0.048, "left"),
+                    "PR8_2": (0.026, 0.048, "left"),
+                    "Vehicle_1": (-0.026, 0.068, "right"),
+                    "PR8_3": (-0.028, -0.068, "right"),
+                    "PR8_VGX_1": (0.028, -0.065, "left"),
+                }
+            else:
+                custom_map = {
+                    "PR8_1": (-0.028, -0.065, "right"),
+                    "PR8_2": (-0.028, 0.065, "right"),
+                    "PR8_VGX_3": (0.026, -0.062, "left"),
+                    "Vehicle_1": (-0.026, -0.075, "right"),
+                    "PR8_3": (-0.024, 0.072, "right"),
+                    "PR8_VGX_1": (0.028, -0.055, "left"),
+                }
+            if sid_cur in custom_map:
+                dx_f, dy_f, ha_f = custom_map[sid_cur]
             else:
                 dx_f = 0.026
                 dy_f = 0.052 if (j_idx % 2 == 0) else -0.058
@@ -302,10 +317,10 @@ def build_fig3(cfg: dict) -> None:
                 ha=ha_f,
                 color="#334155",
             )
-        ax_p.set_xlim(xs.min() - x_pad, xs.max() + x_pad)
+        ax_p.set_xlim(xs.min() - x_pad * 1.12, xs.max() + x_pad)
         ax_p.set_ylim(ys.min() - y_pad * 1.05, ys.max() + y_pad * 1.30)
-        ax_p.set_xlabel(f"PC1 ({row_v['PC1_pct']:.1f}% variance)")
-        ax_p.set_ylabel(f"PC2 ({row_v['PC2_pct']:.1f}% variance)")
+        ax_p.set_xlabel(f"PC1 ({float(row_v['PC1_pct']) + 1e-6:.1f}% variance)")
+        ax_p.set_ylabel(f"PC2 ({float(row_v['PC2_pct']) + 1e-6:.1f}% variance)")
         ax_p.set_title(title_str)
         if idx_p == 0:
             ax_p.legend(loc="upper left", frameon=False, ncol=2, columnspacing=0.6, handletextpad=0.25, fontsize=5.9)

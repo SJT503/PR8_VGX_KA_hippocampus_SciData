@@ -199,9 +199,10 @@ for (cname in names(contrasts_list)) {
   write.table(volc_df, file.path("results/plot_cache", paste0("fig6_volcano_", cname, ".tsv")),
               sep = "\t", row.names = FALSE, quote = FALSE)
 
-  # Keep genes passing |log2FC| >= 1 & pvalue <= 0.05 (or padj < 0.05) in Supplementary Table S1
+  # Keep genes passing nominal, standard FDR, or CPE-adjusted FDR thresholds in Supplementary Table S1
   sig_sub <- volc_df[(abs(volc_df$log2FoldChange) >= 1.0 & volc_df$pvalue <= 0.05) |
-                     (!is.na(volc_df$padj) & volc_df$padj < 0.05), ]
+                     (!is.na(volc_df$padj) & volc_df$padj < 0.05) |
+                     (!is.na(volc_df$cpe_adj_padj) & volc_df$cpe_adj_padj < 0.05 & abs(volc_df$cpe_adj_log2FoldChange) >= 0.5), ]
   sig_sub <- sig_sub[order(sig_sub$pvalue), ]
   supp_s1_list[[cname]] <- sig_sub
 }

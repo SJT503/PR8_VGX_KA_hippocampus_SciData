@@ -307,7 +307,7 @@ def main():
             [
                 ("Dataset", "Juvenile male C57BL/6J mouse dorsal hippocampal bulk RNA-seq (DNBSEQ-T7, 4 groups x 3 replicates)"),
                 ("Reference genome", "Mus musculus GRCm38.p6 (NCBI GCA_000001635.8, Ensembl genebuild 2018-06, 54,532 genes)"),
-                ("Inclusion criteria", "Genes satisfying |log2FoldChange| >= 1.0 & P <= 0.05 or Benjamini-Hochberg padj < 0.05 in any of the three pairwise comparisons"),
+                ("Inclusion criteria", "Genes satisfying |log2FoldChange| >= 1.0 & P <= 0.05, standard padj < 0.05, or choroid-plexus-adjusted cpe_adj_padj < 0.05 & |cpe_adj_log2FoldChange| >= 0.5 in any pairwise comparison"),
                 ("Columns", "comparison, gene_id, gene_name, gene_biotype, baseMean, log2FoldChange, lfcSE, stat, pvalue, padj, cpe_adj_log2FoldChange, cpe_adj_pvalue, cpe_adj_padj"),
             ],
             columns=["Field", "Description"],
