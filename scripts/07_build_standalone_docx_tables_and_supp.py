@@ -188,21 +188,21 @@ def main():
     # Table 2
     build_three_line_table_docx(
         os.path.join(TABLES_DIR, "Table_2.docx"),
-        "Table 2. Sample metadata, experimental treatments, normalised-to-raw filename mapping, and MD5 checksums.",
+        "Table 2. Sample metadata, GEO sample accessions, normalised-to-raw filename mapping, and MD5 checksums.",
         [
-            "Sample ID", "Condition", "Provider library ID", "Raw provider prefix",
+            "Sample ID", "GEO sample", "Condition", "Provider library ID", "Raw provider prefix",
             "Deposited FASTQ R1", "R1 MD5 checksum", "Deposited FASTQ R2", "R2 MD5 checksum"
         ],
         [
             [
-                r["Sample_ID"], r["Condition"], r["Provider_Library_ID"], r["Raw_Provider_Prefix"],
+                r["Sample_ID"], r["GEO_Sample_Accession"], r["Condition"], r["Provider_Library_ID"], r["Raw_Provider_Prefix"],
                 r["GEO_FASTQ_R1"], r["R1_MD5"], r["GEO_FASTQ_R2"], r["R2_MD5"]
             ]
             for _, r in t2.iterrows()
         ],
-        "Notes: Each library derives from the dorsal hippocampus of one independent 4-week-old male C57BL/6J mouse (no sample pooling; IACUC approval SUMC2022-485). All four groups received stereotaxic right intracerebroventricular kainic acid (2 μg in 1.0 μL sterile PBS) on Day 10 and were collected 72 h later (Day 13). Original provider delivery prefixes containing the spelling 'VihicleA1–A3' were standardised to 'Vehicle_1–3' across all deposited matrices and FASTQ filenames.",
+        "Notes: Each library derives from the dorsal hippocampus of one independent 4-week-old male C57BL/6J mouse (no sample pooling; IACUC approval SUMC2022-485). All samples belong to GEO Series GSE358464. All four groups received stereotaxic right intracerebroventricular kainic acid (2 μg in 1.0 μL sterile PBS) on Day 10 and were collected 72 h later (Day 13). Original provider delivery prefixes containing the spelling 'VihicleA1–A3' were standardised to 'Vehicle_1–3' across all deposited matrices and FASTQ filenames.",
         landscape=True,
-        left_align_cols={0, 1, 4, 6},
+        left_align_cols={0, 1, 2, 5, 7},
     )
 
     # Table 3

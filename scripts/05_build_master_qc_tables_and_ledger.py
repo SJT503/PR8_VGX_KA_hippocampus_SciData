@@ -122,6 +122,7 @@ def main():
         t2_rows.append(
             {
                 "Sample_ID": sid,
+                "GEO_Sample_Accession": r["geo_sample_accession"],
                 "Condition": r["group"],
                 "Biological_Replicate": int(r["replicate"]),
                 "Animal_Strain_Age_Sex": "C57BL/6J, 4 weeks, Male",

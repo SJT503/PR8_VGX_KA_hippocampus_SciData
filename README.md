@@ -17,7 +17,7 @@ Juvenile male C57BL/6J mice (`4 weeks` old, `16–18 g`) were profiled across fo
 | `PR8_Sham` | Right carotid-sheath sham exposure | Influenza A/PR/8/34 (`H1N1`, `500 PFU / 50 μL`) | Kainic acid (`2 μg` in `1.0 μL`) | `PR8_Sham_1`, `PR8_Sham_2`, `PR8_Sham_3` |
 | `PR8_VGX` | Right cervical vagotomy (`1-cm` excision) | Influenza A/PR/8/34 (`H1N1`, `500 PFU / 50 μL`) | Kainic acid (`2 μg` in `1.0 μL`) | `PR8_VGX_1`, `PR8_VGX_2`, `PR8_VGX_3` |
 
-Four complementary data layers are released in NCBI GEO / SRA:
+Four complementary data layers are released in NCBI GEO (`GSE358464`, Platform `GPL28330`, Samples `GSM10263715`–`GSM10263726`) and linked to NCBI SRA via BioProject `PRJNA1573591`:
 1. **Raw paired-end reads** (`24` `.fq.gz` files, `34.52 GiB` total) in NCBI SRA.
 2. **Gene-level expression matrices** (`54,532` `ENSMUSG*` genes × `12` samples: integer `featureCounts` matrix, `FPKM` matrix, and `log2(CPM + 1)` matrix) aligned to `Mus musculus` `GRCm38.p6` (`GCA_000001635.8`).
 3. **Alternative-splicing event tables** across five canonical categories (`SE`, `MXE`, `A3SS`, `A5SS`, `RI`) quantified by `rMATS v4.3.0`.
